@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Platform Analysis Dashboard{% endblock %}</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css" rel="stylesheet">
+    <style>
+        @keyframes fillColor {
+            0% {
+                clip-path: circle(0% at center);
+                opacity: 0;
+            }
+            100% {
+                clip-path: circle(150% at center);
+                opacity: 1;
+            }
+        }
+
+        .fill-animation {
+            animation: fillColor 1.2s ease-out forwards;
+        }
+
+        .gradient-move {
+            background-size: 400% 400%;
+            animation: gradientMove 3s ease infinite;
+        }
+
+        @keyframes gradientMove {
+            0% {
+                background-position: 0% 50%;
+            }
+            50% {
+                background-position: 100% 50%;
+            }
+            100% {
+                background-position: 0% 50%;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-100">
+    <!-- Color overlay for transition -->
+    <div id="color-overlay" class="fixed inset-0 pointer-events-none opacity-0 z-50"></div>
+
+    <nav class="bg-white shadow-lg mb-8">
+        <div class="container mx-auto px-4">
+            <div class="flex justify-between h-16">
+                <div class="flex">
+                    <a href="/" class="flex items-center px-2 py-2 text-gray-700 hover:text-gray-900 nav-link" 
+                       data-colors="bg-gradient-to-tr from-gray-400 via-gray-500 to-gray-600">
+                        <span class="text-xl font-bold">Social Media Analysis</span>
+                    </a>
+                </div>
+                <div class="flex items-center">
+                    <a href="/temporal" 
+                       class="px-3 py-2 rounded-md text-sm font-medium text-gray-700 hover:text-gray-900 hover:bg-gray-100 nav-link"
+                       data-colors="bg-gradient-to-tr from-blue-400 via-purple-500 to-pink-500">
+                        Temporal Analysis
+                    </a>
+                    <a href="/toxicity" 
+                       class="px-3 py-2 rounded-md text-sm font-medium text-gray-700 hover:text-gray-900 hover:bg-gray-100 nav-link"
+                       data-colors="bg-gradient-to-tr from-red-500 via-yellow-500 to-orange-500">
+                        Toxicity Analysis
+                    </a>
+                    <a href="/sentiment" 
+                       class="px-3 py-2 rounded-md text-sm font-medium text-gray-700 hover:text-gray-900 hover:bg-gray-100 nav-link"
+                       data-colors="bg-gradient-to-tr from-green-400 via-teal-500 to-blue-500">
+                        Sentiment Analysis
+                    </a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mx-auto px-4">
+        {% block content %}{% endblock %}
+    </div>
+
+    {% block scripts %}{% endblock %}
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const overlay = document.getElementById('color-overlay');
+            const links = document.querySelectorAll('.nav-link');
+
+            links.forEach(link => {
+                link.addEventListener('click', function(e) {
+                    // Don't prevent default for home link if we're already on home page
+                    if (window.location.pathname !== '/' || this.getAttribute('href') !== '/') {
+                        e.preventDefault();
+                        const colors = this.getAttribute('data-colors');
+                        const destination = this.getAttribute('href');
+
+                        // Apply gradient classes and start animations
+                        overlay.className = 'fixed inset-0 pointer-events-none z-50 ' + colors + ' gradient-move fill-animation';
+
+                        // Navigate to the destination after animation
+                        setTimeout(() => {
+                            window.location.href = destination;
+                        }, 1000);
+                    }
+                });
+            });
+        });
+    </script>
+</body>
+</html>

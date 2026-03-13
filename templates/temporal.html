@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+
+{% block title %}Temporal Analysis{% endblock %}
+
+{% block content %}
+<section class="mb-12">
+    <h1 class="text-3xl font-bold mb-8">Temporal Analysis</h1>
+    
+    <!-- Platform Selection -->
+    <div class="bg-white rounded-lg shadow-lg p-6 mb-8">
+        <h2 class="text-xl font-bold mb-4">Select Platforms</h2>
+        <div class="flex flex-wrap gap-4">
+            {% for platform in all_platforms %}
+            <label class="inline-flex items-center">
+                <input type="checkbox" 
+                       class="platform-checkbox form-checkbox h-5 w-5 text-blue-600" 
+                       value="{{ platform }}"
+                       checked>
+                <span class="ml-2">{{ platform }}</span>
+            </label>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Loading Indicator -->
+    <div id="loading" class="hidden fixed top-0 left-0 w-full h-full bg-gray-900 bg-opacity-50 flex items-center justify-center">
+        <div class="bg-white p-4 rounded-lg">
+            <p class="text-lg">Updating visualizations...</p>
+        </div>
+    </div>
+    
+    <!-- Visualization -->
+    <div class="bg-white rounded-lg shadow-lg p-6 mb-8">
+        <img id="temporal-plot" 
+             src="data:image/png;base64,{{ temporal_plot_url }}" 
+             alt="Temporal Analysis Plots" 
+             class="w-full h-auto">
+    </div>
+
+    <!-- Statistics -->
+    <div id="stats-container" class="grid md:grid-cols-3 gap-6">
+        {% for stat in stats %}
+        <div class="bg-white rounded-lg shadow-lg p-6">
+            <h2 class="text-xl font-bold mb-4">{{ stat.platform }}</h2>
+            <ul class="space-y-2">
+                <li><strong>Weekday Average:</strong> {{ stat.weekday_avg }} posts</li>
+                <li><strong>Weekend Average:</strong> {{ stat.weekend_avg }} posts</li>
+                <li><strong>Weekend/Weekday Ratio:</strong> {{ stat.weekend_weekday_ratio }}</li>
+                <li><strong>Busiest Day:</strong> {{ stat.busiest_day }}</li>
+            </ul>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const checkboxes = document.querySelectorAll('.platform-checkbox');
+        const loading = document.getElementById('loading');
+        const temporalPlot = document.getElementById('temporal-plot');
+        const statsContainer = document.getElementById('stats-container');
+
+        async function updatePlots() {
+            const selectedPlatforms = Array.from(checkboxes)
+                .filter(cb => cb.checked)
+                .map(cb => cb.value);
+
+            if (selectedPlatforms.length === 0) {
+                alert('Please select at least one platform');
+                return;
+            }
+
+            loading.classList.remove('hidden');
+
+            try {
+                const response = await fetch('/update_plots', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ platforms: selectedPlatforms })
+                });
+
+                const data = await response.json();
+                
+                if (response.ok) {
+                    temporalPlot.src = `data:image/png;base64,${data.plot_url}`;
+                    
+                    statsContainer.innerHTML = data.stats.map(stat => `
+                        <div class="bg-white rounded-lg shadow-lg p-6">
+                            <h2 class="text-xl font-bold mb-4">${stat.platform}</h2>
+                            <ul class="space-y-2">
+                                <li><strong>Weekday Average:</strong> ${stat.weekday_avg} posts</li>
+                                <li><strong>Weekend Average:</strong> ${stat.weekend_avg} posts</li>
+                                <li><strong>Weekend/Weekday Ratio:</strong> ${stat.weekend_weekday_ratio}</li>
+                                <li><strong>Busiest Day:</strong> ${stat.busiest_day}</li>
+                            </ul>
+                        </div>
+                    `).join('');
+                } else {
+                    throw new Error(data.error || 'Failed to update plots');
+                }
+            } catch (error) {
+                alert('Error updating plots: ' + error.message);
+            } finally {
+                loading.classList.add('hidden');
+            }
+        }
+
+        checkboxes.forEach(checkbox => {
+            checkbox.addEventListener('change', updatePlots);
+        });
+    });
+</script>
+{% endblock %}

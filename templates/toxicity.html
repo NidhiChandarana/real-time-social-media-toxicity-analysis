@@ -1,0 +1,250 @@
+{% extends "base.html" %}
+
+{% block title %}Toxicity Analysis{% endblock %}
+
+{% block content %}
+<section class="mb-12">
+    <h1 class="text-3xl font-bold mb-8">Toxicity Analysis</h1>
+    
+    <!-- Filters Section -->
+    <div class="bg-white rounded-lg shadow-lg p-6 mb-8">
+        <h2 class="text-xl font-bold mb-4">Filters</h2>
+        
+        <!-- Date Filter -->
+        <div class="mb-6">
+            <h3 class="text-lg font-semibold mb-3">Date Range</h3>
+            <div class="flex flex-wrap gap-4">
+                <div class="flex items-center space-x-2">
+                    <label for="start_date">From:</label>
+                    <input type="date" 
+                        id="start_date" 
+                        name="start_date" 
+                        class="border rounded p-2"
+                        min="{{ date_range.min_date }}"
+                        max="{{ date_range.max_date }}"
+                        value="{{ date_range.current_start }}">
+                </div>
+                <div class="flex items-center space-x-2">
+                    <label for="end_date">To:</label>
+                    <input type="date" 
+                        id="end_date" 
+                        name="end_date" 
+                        class="border rounded p-2"
+                        min="{{ date_range.min_date }}"
+                        max="{{ date_range.max_date }}"
+                        value="{{ date_range.current_end }}">
+                </div>
+            </div>
+        </div>
+
+        <!-- Community Filter -->
+        <div class="mb-6">
+            <h3 class="text-lg font-semibold mb-3">Communities</h3>
+            <div class="grid md:grid-cols-2 gap-6">
+                <!-- Reddit Communities -->
+                <div class="space-y-2">
+                    <div class="flex justify-between items-center mb-2">
+                        <h4 class="font-medium">Reddit Subreddits</h4>
+                        <div class="flex space-x-2">
+                            <button class="reddit-select-all text-sm px-2 py-1 bg-blue-500 text-white rounded hover:bg-blue-600">Select All</button>
+                            <button class="reddit-select-none text-sm px-2 py-1 bg-gray-500 text-white rounded hover:bg-gray-600">Select None</button>
+                        </div>
+                    </div>
+                    <div class="max-h-60 overflow-y-auto p-2 border rounded">
+                        {% for subreddit in communities.reddit %}
+                        <label class="flex items-center space-x-2 py-1 hover:bg-gray-50 px-2 rounded">
+                            <input type="checkbox" 
+                                name="communities" 
+                                value="{{ subreddit }}"
+                                class="reddit-checkbox form-checkbox h-4 w-4 text-blue-600"
+                                {% if subreddit in selected_communities %}checked{% endif %}>
+                            <span>r/{{ subreddit }}</span>
+                        </label>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- 4chan Boards -->
+                <div class="space-y-2">
+                    <div class="flex justify-between items-center mb-2">
+                        <h4 class="font-medium">4chan Boards</h4>
+                        <div class="flex space-x-2">
+                            <button class="chan-select-all text-sm px-2 py-1 bg-blue-500 text-white rounded hover:bg-blue-600">Select All</button>
+                            <button class="chan-select-none text-sm px-2 py-1 bg-gray-500 text-white rounded hover:bg-gray-600">Select None</button>
+                        </div>
+                    </div>
+                    <div class="max-h-60 overflow-y-auto p-2 border rounded">
+                        {% for board in communities.chan %}
+                        <label class="flex items-center space-x-2 py-1 hover:bg-gray-50 px-2 rounded">
+                            <input type="checkbox" 
+                                name="communities" 
+                                value="/{{ board }}"
+                                class="chan-checkbox form-checkbox h-4 w-4 text-blue-600"
+                                {% if '/'+board in selected_communities %}checked{% endif %}>
+                            <span>/{{ board }}</span>
+                        </label>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filter Buttons -->
+        <div class="flex space-x-4">
+            <button id="apply_filter" 
+                    class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded">
+                Apply Filters
+            </button>
+            <button id="reset_filter" 
+                    class="bg-gray-500 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded">
+                Reset All
+            </button>
+        </div>
+    </div>
+    
+    <!-- Loading Indicator -->
+    <div id="loading" class="hidden fixed top-0 left-0 w-full h-full bg-gray-900 bg-opacity-50 flex items-center justify-center">
+        <div class="bg-white p-4 rounded-lg shadow-lg">
+            <p class="text-lg">Updating visualization...</p>
+        </div>
+    </div>
+
+    <!-- Visualization -->
+    <div class="bg-white rounded-lg shadow-lg p-6 mb-8">
+        <img id="toxicity-plot" 
+             src="data:image/png;base64,{{ toxicity_plot_url }}" 
+             alt="Toxicity Analysis Plot" 
+             class="w-full h-auto">
+    </div>
+
+    <!-- Statistics Section -->
+    <div class="space-y-8">
+        <!-- Overall Statistics -->
+        <div class="bg-white rounded-lg shadow-lg p-6">
+            <h2 class="text-xl font-bold mb-4">Overall Statistics</h2>
+            <div class="grid md:grid-cols-4 gap-4">
+                <div class="bg-gray-50 p-4 rounded">
+                    <p class="text-gray-600">Total Posts</p>
+                    <p class="text-2xl font-bold">{{ "{:,}".format(overall_stats.total_posts) }}</p>
+                </div>
+                <div class="bg-gray-50 p-4 rounded">
+                    <p class="text-gray-600">Toxic Posts</p>
+                    <p class="text-2xl font-bold text-red-600">{{ "{:,}".format(overall_stats.total_toxic) }}</p>
+                </div>
+                <div class="bg-gray-50 p-4 rounded">
+                    <p class="text-gray-600">Non-Toxic Posts</p>
+                    <p class="text-2xl font-bold text-green-600">{{ "{:,}".format(overall_stats.total_non_toxic) }}</p>
+                </div>
+                <div class="bg-gray-50 p-4 rounded">
+                    <p class="text-gray-600">Overall Toxic %</p>
+                    <p class="text-2xl font-bold">{{ "%.1f"|format(overall_stats.overall_toxic_percentage) }}%</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Platform Statistics -->
+        <div class="bg-white rounded-lg shadow-lg p-6">
+            <h2 class="text-xl font-bold mb-4">Platform Breakdown</h2>
+            <div class="grid md:grid-cols-2 gap-6">
+                {% for platform, stats in platform_stats.items() %}
+                <div class="bg-gray-50 p-4 rounded">
+                    <h3 class="font-bold text-lg mb-3">{{ platform }}</h3>
+                    <div class="space-y-2">
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">Total Posts:</span>
+                            <span class="font-bold">{{ "{:,}".format(stats.total_posts) }}</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">Toxic Posts:</span>
+                            <span class="font-bold text-red-600">{{ "{:,}".format(stats.toxic_posts) }}</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">Non-Toxic Posts:</span>
+                            <span class="font-bold text-green-600">{{ "{:,}".format(stats.non_toxic_posts) }}</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">Toxic Percentage:</span>
+                            <span class="font-bold">{{ "%.1f"|format(stats.toxic_percentage) }}%</span>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</section>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const startDate = document.getElementById('start_date');
+        const endDate = document.getElementById('end_date');
+        const applyFilter = document.getElementById('apply_filter');
+        const resetFilter = document.getElementById('reset_filter');
+        const loading = document.getElementById('loading');
+
+        // Platform-specific checkboxes
+        const redditCheckboxes = document.querySelectorAll('.reddit-checkbox');
+        const chanCheckboxes = document.querySelectorAll('.chan-checkbox');
+
+        // Select All/None buttons
+        document.querySelector('.reddit-select-all').addEventListener('click', () => {
+            redditCheckboxes.forEach(cb => cb.checked = true);
+        });
+
+        document.querySelector('.reddit-select-none').addEventListener('click', () => {
+            redditCheckboxes.forEach(cb => cb.checked = false);
+        });
+
+        document.querySelector('.chan-select-all').addEventListener('click', () => {
+            chanCheckboxes.forEach(cb => cb.checked = true);
+        });
+
+        document.querySelector('.chan-select-none').addEventListener('click', () => {
+            chanCheckboxes.forEach(cb => cb.checked = false);
+        });
+
+        // Date range validation
+        startDate.addEventListener('change', function() {
+            endDate.min = startDate.value;
+            if (endDate.value && endDate.value < startDate.value) {
+                endDate.value = startDate.value;
+            }
+        });
+
+        endDate.addEventListener('change', function() {
+            startDate.max = endDate.value;
+            if (startDate.value && startDate.value > endDate.value) {
+                startDate.value = endDate.value;
+            }
+        });
+
+        // Apply filters
+        applyFilter.addEventListener('click', function() {
+            loading.classList.remove('hidden');
+            
+            const params = new URLSearchParams();
+
+            // Add date parameters
+            if (startDate.value) params.append('start_date', startDate.value);
+            if (endDate.value) params.append('end_date', endDate.value);
+
+            // Add selected communities
+            const allCheckboxes = [...redditCheckboxes, ...chanCheckboxes];
+            const selectedCommunities = Array.from(allCheckboxes)
+                .filter(cb => cb.checked)
+                .map(cb => cb.value);
+
+            selectedCommunities.forEach(community => {
+                params.append('communities', community);
+            });
+
+            window.location.href = `/toxicity?${params.toString()}`;
+        });
+
+        // Reset filters
+        resetFilter.addEventListener('click', function() {
+            window.location.href = '/toxicity';
+        });
+    });
+</script>
+{% endblock %}
